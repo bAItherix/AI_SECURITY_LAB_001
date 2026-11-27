@@ -1,0 +1,27 @@
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json, os
+from pathlib import Path
+from lab import run
+
+class Handler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == '/':
+            data=Path(__file__).with_name('index.html').read_bytes()
+            self.send_response(200); self.send_header('Content-Type','text/html; charset=utf-8'); self.end_headers(); self.wfile.write(data)
+        else:
+            self.send_error(404)
+    def do_POST(self):
+        if self.path != '/simulate':
+            self.send_error(404); return
+        try:
+            n=int(self.headers.get('Content-Length','0'))
+            if not 0<n<=1024: raise ValueError()
+            q=json.loads(self.rfile.read(n))
+            if q['case'] not in ('normal','timeout','unauthorized') or type(q['secure']) is not bool: raise ValueError()
+            data=json.dumps(run(q['case'],q['secure'])).encode()
+        except (ValueError,KeyError,TypeError):
+            self.send_error(400); return
+        self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(data)
+
+if __name__=='__main__':
+    ThreadingHTTPServer(('0.0.0.0',int(os.environ.get('PORT','8000'))),Handler).serve_forever()
