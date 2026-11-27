@@ -33,3 +33,8 @@ class HTTPTests(unittest.TestCase):
                 self.assertEqual(self.request('POST',path,body)[0],400)
     def test_unknown_route(self):
         self.assertEqual(self.request('GET','/missing')[0],404)
+
+    def test_tracking_query(self):
+        self.assertEqual(self.request('GET','/?utm_source=chatgpt.com')[0],200)
+    def test_head(self):
+        self.assertEqual(self.request('HEAD','/'),(200,b''))
